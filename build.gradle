@@ -1,0 +1,11 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies {
+        // AGP has Kotlin built in; this selects the Kotlin version
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0'
+    }
+}
+plugins {
+    id 'com.android.application' version '9.4.0' apply false
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.5.0' apply false
+}
