@@ -78,6 +78,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void chat(String url) {
+            startActivity(new Intent(MainActivity.this, ChatActivity.class).putExtra("url", url));
+        }
+
+        @JavascriptInterface
         public void print() {
             runOnUiThread(() -> {
                 PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);

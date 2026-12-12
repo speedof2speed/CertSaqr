@@ -30,6 +30,7 @@ button.light{background:#e2efed;color:#0f766e;box-shadow:none;width:auto;padding
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;box-shadow:0 -4px 14px #0f3d3a1f;padding:6px 2px}
 nav a{flex:1;text-align:center;font-size:11px;color:#4b6a6a;text-decoration:none}
 nav a.on{color:#0f766e;font-weight:bold}
+#fab{position:fixed;right:12px;bottom:80px;width:auto;padding:0;margin:0;background:none;box-shadow:none}
 .center{text-align:center}.center a,.link{color:#0f766e}
 svg{display:inline-block;vertical-align:middle}
 @media print{nav,.noprint,button{display:none}header{box-shadow:none;background:#fff;color:#000}body{background:#fff}}
@@ -38,10 +39,12 @@ svg{display:inline-block;vertical-align:middle}
 <body>
 <header id="head"></header>
 <main id="view"></main>
+<button id="fab" class="noprint" aria-label="Chat with support"></button>
 <nav id="nav" class="noprint"></nav>
 <script>
 // Set these to your own support contacts before release
-const SUPPORT = { email: '', whatsapp: '' }; // whatsapp: digits with country code, e.g. 974XXXXXXXX
+// chat: the tawk.to Direct Chat Link, e.g. https://tawk.to/chat/PROPERTY_ID/WIDGET_ID
+const SUPPORT = { email: 'info@yass.com', chat: '' };
 const HOURS = { open: 8, close: 17, days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'] }; // Qatar time
 // Sample prices in QAR. Yearly = 10 months.
 const PLANS = { Starter: { limit: 10, month: 49 }, Business: { limit: 50, month: 149 }, Enterprise: { limit: 500, month: 399 } };
@@ -182,15 +185,11 @@ const views = {
   },
   support() {
     const open = supportOpen();
-    const chat = btn('Chat on WhatsApp', () => location.href = `https://wa.me/${SUPPORT.whatsapp}?text=${encodeURIComponent('Support request from ' + me.company)}`);
-    chat.disabled = !open || !SUPPORT.whatsapp;
-    const mail = btn('Send email', () => location.href = `mailto:${SUPPORT.email}?subject=${encodeURIComponent('Support - ' + me.company)}`);
-    mail.disabled = !SUPPORT.email;
-    return [card(h('h2', null, 'Support hours'), h('p', null, 'Sunday to Thursday, 8:00 AM to 5:00 PM (Qatar time)'),
-      h('p', { className: open ? 'ok' : 'bad' }, open ? 'We are open now' : 'We are closed now')),
-      card(icon('chat'), h('p', null, 'Chat is available during support hours.'), chat),
-      card(icon('mail'), h('p', null, 'Email any time. We reply during support hours.'), mail),
-      SUPPORT.email && SUPPORT.whatsapp ? null : h('p', { className: 'center' }, 'Support contacts are not set up yet.')];
+    return [card(h('h2', null, 'Support'), h('p', null, 'Send a chat message or email at any time.'),
+      h('p', null, 'Our team replies Sunday to Thursday, 8:00 AM to 5:00 PM (Qatar time).'),
+      h('p', { className: open ? 'ok' : 'soon' }, open ? 'Team is in working hours' : 'Outside working hours. We reply on the next working day.')),
+      card(icon('chat'), h('p', null, SUPPORT.chat ? 'Live chat' : 'Live chat is not set up yet.'), btn('Start chat', openChat)),
+      card(icon('mail'), h('p', null, SUPPORT.email), btn('Send email', () => location.href = `mailto:${SUPPORT.email}?subject=${encodeURIComponent('Support' + (me ? ' - ' + me.company : ''))}`))];
   },
   profile() {
     return [card(h('h2', null, 'Company details'), ...[['Company', me.company], ['CR number', me.cr], ['Contact person', me.contact], ['Phone', me.phone], ['City', me.city], ['Email', me.email]].map(([k, v]) => h('div', { className: 'line' }, k, h('b', null, v))),
@@ -199,11 +198,15 @@ const views = {
       btn('Log out', () => { me = null; editing = null; store('session', ''); sync(); go('login'); })];
   }
 };
+function openChat() {
+  if (!SUPPORT.chat) return alert('Live chat is not set up yet. Please send an email.');
+  if (window.Android) Android.chat(SUPPORT.chat); else location.href = SUPPORT.chat;
+}
 function go(v) { if (location.hash === '#' + v) render(); else location.hash = v; }
 function render() {
   let v = location.hash.slice(1);
   if (!views[v]) v = me ? 'home' : 'login';
-  if (!me && v !== 'signup') v = 'login';
+  if (!me && v !== 'signup' && v !== 'support') v = 'login';
   if (me && (v === 'login' || v === 'signup')) v = 'home';
   $('head').replaceChildren('CertSaqr', h('small', null, me ? me.company : 'Never miss an expiry date'));
   $('view').replaceChildren(...views[v]().filter(Boolean));
@@ -212,6 +215,7 @@ function render() {
   $('nav').replaceChildren(...(me ? [['home', 'home', 'Home'], ['employees', 'people', 'Staff'], ['certs', 'cert', 'Certificates'], ['plans', 'plan', 'Plans'], ['support', 'chat', 'Support']].map(([to, ic, text]) =>
     h('a', { href: '#' + to, className: to === v ? 'on' : '' }, icon(ic, 34), h('br'), text)) : []));
 }
+$('fab').append(icon('chat', 60)); $('fab').onclick = openChat;
 addEventListener('hashchange', () => { editing = null; render(); scrollTo(0, 0); });
 render(); sync();
 </script>

@@ -2,8 +2,8 @@ CertSaqr 2.0 - certificate expiry tracker for companies
 
 Build: GitHub Actions > Build APK, then download CertSaqr-apk.
 
-Before release, set SUPPORT email and WhatsApp number in
-app/src/main/assets/index.html.
+Live chat: create a free tawk.to account and put its Direct Chat Link in
+SUPPORT.chat in app/src/main/assets/index.html.
 
 Limits of this version:
 - Accounts and data are stored on one phone only. No server, no password reset.
