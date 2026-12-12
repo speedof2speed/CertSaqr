@@ -3,10 +3,13 @@ package com.certsaqr.app
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowInsets
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 
 /** Live chat in its own WebView, limited to tawk.to pages. */
@@ -23,7 +26,6 @@ class ChatActivity : ComponentActivity() {
         val web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        web.fitsSystemWindows = true
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (isChat(request.url)) return false
@@ -35,7 +37,18 @@ class ChatActivity : ComponentActivity() {
                 return true
             }
         }
-        setContentView(web)
+        // The frame keeps the page clear of the system bars and keyboard
+        val frame = FrameLayout(this).apply {
+            setOnApplyWindowInsetsListener { view, insets ->
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                    view.setPadding(i.left, i.top, i.right, i.bottom)
+                }
+                insets
+            }
+            addView(web)
+        }
+        setContentView(frame)
         web.loadUrl(url.toString())
     }
 }
