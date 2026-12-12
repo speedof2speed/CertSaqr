@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CertSaqr</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#f1f5f4;color:#12201e}
+header{background:#0f766e;color:#fff;padding:16px;font-size:20px;font-weight:bold}
+main{padding:12px}
+section{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:15px;margin:0 0 8px}
+input{width:100%;padding:11px;margin-bottom:8px;border:1px solid #cbd5d3;border-radius:8px;font-size:16px}
+.row{display:flex;gap:8px}.row input{min-width:0}
+button{border:0;border-radius:8px;padding:12px;font-size:15px;background:#0f766e;color:#fff;width:100%}
+button.light{background:#e2eeec;color:#0f766e;width:auto;padding:8px 12px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eef2f1}
+.total{font-size:20px;font-weight:bold;text-align:right;margin:10px 0}
+select{width:100%;padding:11px;margin-bottom:8px;border:1px solid #cbd5d3;border-radius:8px;font-size:16px;background:#fff}
+.bad{color:#b91c1c}.soon{color:#b45309}.ok{color:#15803d}small{display:block;font-weight:bold}
+.btns{display:flex;gap:4px}
+@media print{header,main{background:#fff;color:#000}.noprint,.btns{display:none}}
+</style>
+</head>
+<body>
+<header>CertSaqr</header>
+<main>
+<section class="noprint">
+  <input id="company" placeholder="Company name">
+  <h2 id="formTitle">Add certificate</h2>
+  <input id="who" placeholder="Worker or equipment name">
+  <input id="type" list="types" placeholder="Certificate type">
+  <datalist id="types"><option>Safety card<option>Training certificate<option>Equipment inspection<option>Insurance<option>Licence</datalist>
+  <input id="date" type="date" aria-label="Expiry date">
+  <button id="add">Save</button>
+</section>
+<section>
+  <h2 id="title">Expiry list</h2>
+  <div id="summary"></div>
+  <div id="list"></div>
+</section>
+<button id="pdf" class="noprint">PDF report</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const store = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let certs = load('certs', []), editing = null;
+$('company').value = load('company', '');
+$('company').oninput = () => { store('company', $('company').value); render(); };
+
+const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+function daysLeft(s) {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  return Math.round((day(s) - t) / 86400000);
+}
+function status(n) {
+  if (n < 0) return ['bad', `Expired ${-n} day(s) ago`];
+  if (n <= 30) return ['soon', n === 0 ? 'Expires today' : `Expires in ${n} day(s)`];
+  return ['ok', 'Valid'];
+}
+function button(label, action) {
+  const b = document.createElement('button'); b.className = 'light'; b.textContent = label; b.onclick = action; return b;
+}
+function clearForm() { editing = null; $('who').value = $('type').value = $('date').value = ''; $('formTitle').textContent = 'Add certificate'; }
+function render() {
+  certs.sort((a, b) => a.date.localeCompare(b.date));
+  $('title').textContent = ($('company').value ? $('company').value + ': ' : '') + 'Expiry list';
+  const n = certs.map(c => daysLeft(c.date));
+  $('summary').textContent = certs.length ? `Expired: ${n.filter(x => x < 0).length}   Due in 30 days: ${n.filter(x => x >= 0 && x <= 30).length}   Valid: ${n.filter(x => x > 30).length}` : 'Nothing added yet.';
+  $('list').replaceChildren(...certs.map(c => {
+    const row = document.createElement('div'); row.className = 'line';
+    const info = document.createElement('div'); info.textContent = `${c.who} - ${c.type} (${day(c.date).toLocaleDateString('en-GB')})`;
+    const [cls, label] = status(daysLeft(c.date));
+    const st = document.createElement('small'); st.className = cls; st.textContent = label; info.append(st);
+    const btns = document.createElement('div'); btns.className = 'btns';
+    btns.append(
+      button('Edit', () => { editing = c; $('who').value = c.who; $('type').value = c.type; $('date').value = c.date; $('formTitle').textContent = 'Edit certificate'; scrollTo(0, 0); }),
+      button('Delete', () => { if (confirm(`Delete ${c.type} for ${c.who}?`)) { certs.splice(certs.indexOf(c), 1); if (editing === c) clearForm(); save(); } }));
+    row.append(info, btns); return row;
+  }));
+}
+function save() {
+  store('certs', certs); render();
+  if (window.Android) Android.sync(JSON.stringify(certs.map(c => day(c.date).getTime())));
+}
+$('add').onclick = () => {
+  const who = $('who').value.trim(), type = $('type').value.trim(), date = $('date').value;
+  if (!who || !type || !date) return alert('Enter name, type and expiry date.');
+  if (editing) Object.assign(editing, { who, type, date }); else certs.push({ who, type, date });
+  clearForm(); save();
+};
+$('pdf').onclick = () => window.Android ? Android.print() : print();
+save();
+</script>
+</body>
+</html>
