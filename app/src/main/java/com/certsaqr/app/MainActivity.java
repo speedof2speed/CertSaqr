@@ -1,7 +1,12 @@
 package com.certsaqr.app;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
 import android.content.pm.PackageManager;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
@@ -24,6 +29,19 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.setWebChromeClient(new WebChromeClient());
+        // Open email and WhatsApp links in the phone's own apps
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if ("file".equals(request.getUrl().getScheme())) return false;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, "No app found to open this", Toast.LENGTH_LONG).show();
+                }
+                return true;
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "Android");
 
         FrameLayout root = new FrameLayout(this);
@@ -45,6 +63,11 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         }
         Reminder.schedule(this);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
     private class Bridge {

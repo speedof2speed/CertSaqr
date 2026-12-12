@@ -1,15 +1,11 @@
-CertSaqr - certificate expiry tracker (first version)
+CertSaqr 2.0 - certificate expiry tracker for companies
 
-With a computer: open this folder in Android Studio, then press Run.
+Build: GitHub Actions > Build APK, then download CertSaqr-apk.
 
-Without installing anything: upload these files (keep the .github folder) to a
-new GitHub repository, run "Build APK" in the Actions tab, and download
-CertSaqr-apk.
+Before release, set SUPPORT email and WhatsApp number in
+app/src/main/assets/index.html.
 
-Alerts: about once a day, when something is expired or due within 30 days.
-Android may delay them, and they stop if you force-stop the app until you open it.
-
-PDF report: tap "PDF report" and choose "Save as PDF".
-
-Not included yet: payments, free limit, Arabic, backup.
-Data stays on the phone and is lost if the app is removed.
+Limits of this version:
+- Accounts and data are stored on one phone only. No server, no password reset.
+- Plan prices are samples. No payment is taken.
+- Support hours: Sunday to Thursday, 08:00-17:00 Qatar time.
